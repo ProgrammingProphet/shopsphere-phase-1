@@ -5,12 +5,12 @@ services:
     image: postgres:14-alpine
     container_name: shopsphere-db
     command: postgres -c shared_buffers=64MB -c work_mem=16MB -c max_connections=100
-    deploy:
-      resources:
-        limits:
-          memory: 256m
-        reservations:
-          memory: 128m
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 256m
+    #     reservations:
+    #       memory: 128m
     environment:
       POSTGRES_DB: shopsphere
       POSTGRES_USER: admin
@@ -22,8 +22,11 @@ services:
       - ./init-scripts:/docker-entrypoint-initdb.d
     networks:
       - shopsphere-network
+
+    mem_limit: 512m
+    mem_reservation: 256m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin"]
+      test: ["CMD-SHELL", "pg_isready -U admin -d shopsphere"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,12 +34,14 @@ services:
   user-service:
     build: ./user-service
     container_name: user-service
-    deploy:
-      resources:
-        limits:
-          memory: 300m
-        reservations:
-          memory: 200m
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 300m
+    #     reservations:
+    #       memory: 200m
+    mem_limit: 512m
+    mem_reservation: 256m
     ports:
       - "8081:8080"
     environment:
@@ -45,6 +50,7 @@ services:
       SPRING_DATASOURCE_USERNAME: admin
       SPRING_DATASOURCE_PASSWORD: password
       SERVER_PORT: 8080
+      # JAVA_OPTS: "-Xms128m -Xmx256m"
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,12 +62,14 @@ services:
   product-service:
     build: ./product-service
     container_name: product-service
-    deploy:
-      resources:
-        limits:
-          memory: 300m
-        reservations:
-          memory: 200m
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 300m
+    #     reservations:
+    #       memory: 200m
+    mem_limit: 512m
+    mem_reservation: 256m
     ports:
       - "8082:8080"
     environment:
@@ -70,6 +78,7 @@ services:
       SPRING_DATASOURCE_USERNAME: admin
       SPRING_DATASOURCE_PASSWORD: password
       SERVER_PORT: 8080
+      # JAVA_OPTS: "-Xms128m -Xmx256m"
     depends_on:
       postgres:
         condition: service_healthy
@@ -81,12 +90,14 @@ services:
   order-service:
     build: ./order-service
     container_name: order-service
-    deploy:
-      resources:
-        limits:
-          memory: 300m
-        reservations:
-          memory: 200m
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 300m
+    #     reservations:
+    #       memory: 200m
+    mem_limit: 512m
+    mem_reservation: 256m
     ports:
       - "8083:8080"
     environment:
@@ -97,6 +108,7 @@ services:
       USER_SERVICE_URL: http://user-service:8080
       PRODUCT_SERVICE_URL: http://product-service:8080
       SERVER_PORT: 8080
+      # JAVA_OPTS: "-Xms128m -Xmx256m"
     depends_on:
       - user-service
       - product-service
@@ -108,15 +120,19 @@ services:
   pgadmin:
     image: dpage/pgadmin4
     container_name: shopsphere-pgadmin
-    deploy:
-      resources:
-        limits:
-          memory: 150m
-        reservations:
-          memory: 64m
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 300m
+    #     reservations:
+    #       memory: 256m
+    mem_limit: 512m
+    mem_reservation: 256m
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@shopsphere.com
       PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      GUNICORN_WORKERS: 1
     ports:
       - "5050:80"
     depends_on:
@@ -125,16 +141,19 @@ services:
       - shopsphere-network
     volumes:
       - pgadmin_data:/var/lib/pgadmin
+      - ./servers.json:/pgadmin4/servers.json
 
   frontend:
     build: ./frontend
     container_name: shopsphere-frontend
-    deploy:
-      resources:
-        limits:
-          memory: 50m
-        reservations:
-          memory: 25m
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 50m
+    #     reservations:
+    #       memory: 25m
+    mem_limit: 256m
+    mem_reservation: 128m
     ports:
       - "3000:80"
     depends_on:
